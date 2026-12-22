@@ -7,7 +7,7 @@ Guidance for Claude Code when working in this project.
 RupalixSanskar, a wedding website.
 
 - Repository: https://github.com/ADwivedi-afk/RupalixSanskar
-- State as of 2026-12-22: the repo holds only `README.md`. No framework, build step, tests or hosting has been chosen yet. Ask before picking one, and record the choice here.
+- State as of 2026-12-22: `site/` holds the demo book in plain HTML, CSS and JavaScript, with no build step (see `README.md`). Hosting has not been chosen. Ask before picking a host, and record the choice here.
 
 ## Pages
 
