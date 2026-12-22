@@ -1,59 +1,58 @@
 import * as c from "./content.js";
 import { h, svg } from "./dom.js";
 import { slambook, savedEntry } from "./rsvp.js";
+import { archPage, coverStamp, footOf, stamp } from "./stamp.js";
 import { armSound, isMuted, setMuted, pageSound } from "./sound.js";
 
 /* ---------- pages ---------- */
 
-const RING = "M168 14 C 90 4, 12 22, 10 62 C 8 100, 110 114, 190 108 C 262 102, 296 78, 290 50 C 284 22, 220 8, 128 12 C 96 14, 70 20, 52 28";
-const DARK = new Set(["green"]);
-
-const photo = (src, position) => () =>
-  h("div.photo", {}, h("img", { src, alt: "", draggable: "false", style: position && `object-position:${position}` }));
-
+const drawing = (cls, markup) => { const el = h(`div.${cls}`); el.innerHTML = markup; return el; };
 const text = (kind, ...children) => h(`div.text.${kind}`, {}, ...children);
+const paras = (list) => list.map((p) => h("p", {}, p));
+const title = (words) => h("h2.display", {}, words);
+/** Paintings standing on the woven border at the bottom of a page: [picture, left, width, alt] */
+const foot = (items) => h("div.foot", {}, ...items.map(([name, left, width, alt]) =>
+  h("img", { src: `img/${name}.webp`, alt, draggable: "false", style: `left:${left}px;width:${width}px` })), h("div.paithani"));
+const mapLink = () => h("a.link", { href: c.venue.link, target: "_blank", rel: "noreferrer" }, c.venue.name);
 
-const opening = () => text("opening",
-  h("p.lead", {}, c.opening.lead),
-  h("p.script.lg", {}, c.opening.scriptTop, h("br"),
-    h("span.ringed", {}, c.opening.scriptRinged, svg("0 0 300 120", RING, { preserveAspectRatio: "none" })), " ", c.opening.scriptAfter),
-  h("div.when", {}, h("p", {}, c.opening.dates),
-    h("a.link", { href: c.opening.venueLink, target: "_blank", rel: "noreferrer" }, c.opening.venue,
-      svg("0 0 12 12", "M3.5 8.5 L8.5 3.5 M4.5 3.5 H8.5 V7.5", { style: "display:inline" }))));
+const inArch = (page, ground, line) => () => drawing("full", archPage({ photo: page.photo, from: page.photoFrom, ground, line }));
 
-const story = () => text("prose.story", h("p.lead", {}, c.story.title), ...c.story.paragraphs.map((p) => h("p", {}, p)));
-const philosophy = () => text("prose", ...c.philosophy.paragraphs.map((p) => h("p", {}, p)));
-const plan = () => text("plan", h("p.script.lg", {}, c.plan.title),
-  svg("0 0 120 40", "M4 24 C 30 14, 62 30, 112 18 M 98 9 L 113 18 L 100 29"));
-const pointers = () => text("notes", h("p.muted", {}, c.pointers.title),
-  h("ol", {}, ...c.pointers.items.map((t, i) => h("li", {}, h("span", {}, String(i + 1)), h("p", {}, t)))));
+const opening = () => text("opening", h("p.deva", {}, c.opening.deva), title(c.opening.title), h("p", {}, c.opening.lead),
+  h("p.when", {}, c.couple.dates, h("br"), mapLink()), foot([["marigold-basket", 124, 100, "A basket of marigolds"]]));
+const story = () => text("story", title(c.story.title), ...paras(c.story.paragraphs));
+const philosophy = () => text("philosophy", title(c.philosophy.title), ...paras(c.philosophy.paragraphs),
+  foot([["lotus", 14, 320, "Lotuses in a row"]]));
 
-const eventFabric = (e) => () => {
-  const page = h("div.fabric", { style: `background-image:url(img/fabric-${e.fabric}.jpg)` });
-  if (DARK.has(e.fabric)) page.classList.add("dark");
-  const open = (src) => {
-    const close = () => { big.remove(); removeEventListener("keydown", key, true); };
-    const key = (ev) => { if (ev.key === "Escape") close(); };
-    const big = h("button.big", { type: "button", "aria-label": "close picture", onclick: close }, h("img", { src, alt: "" }));
-    addEventListener("keydown", key, true);
-    page.append(big);
-  };
-  const row = (list) => h("div.row", {}, ...list.map((src) =>
-    h("button.print", { type: "button", "aria-label": "open picture", onclick: () => open(src) }, h("img", { src, alt: "", draggable: "false" }))));
-  page.append(h("div.grid", {}, h("p", {}, "the vibe"), row(e.vibe), h("p", {}, "outfit inspos"), row(e.outfits)),
-    h("span.hint", {}, "tap picture to open"));
+const eventSpread = (i) => SPREAD.itinerary + 1 + i;
+const planStamps = () => h("div.set", {}, ...c.events.map((e, i) => {
+  const b = h("button", { type: "button", "aria-label": `Open ${e.name}`, onclick: () => go(eventSpread(i)) });
+  b.innerHTML = stamp(e);
+  return b;
+}));
+const plan = () => text("plan", title(c.plan.title), h("p", {}, c.plan.note),
+  h("ol", {}, ...c.events.map((e, i) => h("li", {}, h("button", { type: "button", onclick: () => go(eventSpread(i)) }, h("b", {}, e.name), h("span", {}, e.when))))),
+  h("p", {}, mapLink()));
+
+const eventStamp = (e) => () => {
+  const page = drawing("ground", stamp(e));
+  page.setAttribute("role", "img");
+  page.setAttribute("aria-label", `${e.name} stamp, ${e.date}`);
   return page;
 };
-const eventPaper = (e) => () => text("event",
-  h("p.muted", {}, e.when[0], h("br"), e.when[1]),
-  h("h2.script", {}, e.title), h("p", {}, e.body), h("p.muted", {}, `outfit vibes: ${e.outfit}`));
+const eventPaper = (e) => () => text("event", h("p.deva", {}, e.deva), title(e.name),
+  h("p.when", {}, e.when, h("br"), mapLink()), h("p", {}, e.body), h("p", {}, h("i", {}, `What to wear: ${e.wear}`)), foot(footOf(e.id)));
 
-const cover = (cls, words) => () => h(`p.${cls}`, {}, words);
+const pointers = () => text("notes", title(c.pointers.title),
+  h("ol", {}, ...c.pointers.items.map((t, i) => h("li", {}, h("span", {}, String(i + 1)), h("p", {}, t)))));
+
+const frontCover = () => drawing("cover-stamp", coverStamp(c.couple.monogram, c.couple.dates));
+const backCover = () => h("div.cover-end", {}, h("img", { src: "img/lotus-one.webp", alt: "", draggable: "false" }), h("p.display", {}, c.couple.backCover));
 
 /* ---------- guest wall ---------- */
 
 const PER_PAGE = 6;
-const TILT = [-2.5, 1.8, -1, 2.6, -1.8, 1];
+const TILT = [-2, 1.5, -1, 2, -1.5, 1];
+const BANDS = ["marigold", "maroon", "peacock", "rani"];
 
 function wallPages() {
   const mine = savedEntry();
@@ -61,11 +60,11 @@ function wallPages() {
   const count = 2 * Math.max(1, Math.ceil(people.length / (PER_PAGE * 2)));
   return Array.from({ length: count }, (_, page) => () => {
     const cards = people.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((g, n) =>
-      h("div.card", { style: `--tilt:${TILT[(n + page) % 6]}deg` },
-        h("img", { src: g.photo, alt: "", draggable: "false" }), h("p.script", {}, g.name), h("small", {}, g.relation)));
+      h("div.card", { style: `--tilt:${TILT[(n + page) % 6]}deg;--band:var(--${BANDS[(n + page) % 4]})` },
+        h("div.perf", {}, h("img", { src: g.photo, alt: "", draggable: "false" }), h("p", {}, g.name), h("small", {}, g.relation))));
     const head = page < 2 && h(page ? "div.wall-head.hidden" : "div.wall-head", {},
-      h("h2", {}, "who else is coming"),
-      h("button.link.wall-link", { type: "button", tabindex: page ? "-1" : null, onclick: () => go(SPREAD.rsvp) }, "← sign the slambook too"));
+      h("h2.display", {}, "Who else is coming"),
+      h("button.link.wall-link", { type: "button", tabindex: page ? "-1" : null, onclick: () => go(SPREAD.rsvp) }, "Sign the slambook too"));
     return h("div.wall-page", {}, h(head ? "div.wall.headed" : "div.wall", {}, head, ...cards));
   });
 }
@@ -75,18 +74,19 @@ function wallPages() {
 const slam = slambook({ onWall: () => go(SPREAD.rsvp + 1), onChange: () => build() });
 
 const insidePages = [
-  photo(c.opening.photo, c.opening.photoPosition), opening,
-  photo(c.story.photo), story,
-  photo(c.philosophy.photo), philosophy,
-  photo(c.plan.photo), plan,
-  ...c.events.flatMap((e) => [eventFabric(e), eventPaper(e)]),
-  photo(c.pointers.photo, c.pointers.photoPosition), pointers,
+  inArch({}, "#EBC0B4", "#74382E"), opening,
+  inArch(c.story, "#74382E", "#EDAE27"), story,
+  inArch(c.philosophy, "#4F6B2F", "#FEF3E4"), philosophy,
+  planStamps, plan,
+  ...c.events.flatMap((e) => [eventStamp(e), eventPaper(e)]),
+  inArch(c.pointers, "#14487B", "#EDAE27"), pointers,
   () => slam.left, () => slam.right,
 ];
 const SPREAD = { invite: 1, itinerary: 4, rsvp: insidePages.length / 2 };
 const MENU = [["invite", 0], ["itinerary", SPREAD.itinerary], ["rsvp", SPREAD.rsvp]];
 
 const phone = matchMedia("(max-width: 760px)");
+const LOGO_SHAPE = 781 / 900;
 let pages = [], leaves = [], drawn = 0;
 let spread = 0, side = "l", riffle = 0;
 
@@ -94,18 +94,17 @@ const chevron = () => svg("0 0 18 18", "M7 4l5 5-5 5");
 const prev = h("button.arrow.prev", { type: "button", "aria-label": "previous page", onclick: () => step(-1) }, chevron());
 const next = h("button.arrow.next", { type: "button", "aria-label": "next page", onclick: () => step(1) }, chevron());
 const book = h("div.book");
-const frame = h("div.frame", {}, book, h("div.caption", {}, h("p", {}, c.couple.names), h("p", {}, c.couple.dates)), prev, next);
+const frame = h("div.frame", {}, book, h("div.caption", {}, h("p", {}, c.couple.dates)), prev, next);
 const stage = h("main.stage", {}, frame);
 
-const menu = MENU.map(([name]) => h("button", { type: "button", onclick: () => go(SPREAD[name]) }, name,
-  svg("0 0 120 40", "M70 4 C 34 2, 4 10, 4 21 C 4 33, 40 37, 70 36 C 98 35, 117 28, 116 19 C 115 9, 92 4, 60 5 C 46 5.5, 34 8, 26 11", { preserveAspectRatio: "none" })));
+const menu = MENU.map(([name]) => h("button", { type: "button", onclick: () => go(SPREAD[name]) }, name));
 const muteWords = ["mute", "unmute"].map((w) => h("span", {}, w));
 const mute = h("button", { type: "button", onclick: () => { setMuted(!isMuted()); paintMute(); } }, ...muteWords);
 function paintMute() { muteWords.forEach((w, i) => w.classList.toggle("show", (i === 1) === isMuted())); }
 
 function build() {
   pages = [
-    cover("script", c.couple.cover), ...insidePages, ...wallPages(), cover("sign-off", c.couple.backCover),
+    frontCover, ...insidePages, ...wallPages(), backCover,
   ];
   drawn = 0;
   leaves = Array.from({ length: pages.length / 2 }, (_, i) => {
@@ -135,11 +134,14 @@ function paint() {
     leaf.style.zIndex = flipped ? n + 1 + i : n - i;
     leaf.children[0].inert = i !== spread;
     leaf.children[1].inert = i !== spread - 1;
+    leaf.children[1].classList.toggle("now", i === spread - 1); // the postmark lands on the open stamp
   });
   const front = spread === 0, back = spread === n;
   frame.classList.toggle("at-front", front);
   frame.classList.toggle("at-back", back);
   frame.classList.toggle("closed", front || back);
+  document.body.classList.toggle("open", !front);
+  fit();
   frame.classList.toggle("side-l", !front && !back && side === "l");
   frame.classList.toggle("side-r", !front && !back && side === "r");
   prev.disabled = front;
@@ -230,22 +232,31 @@ addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") step(-1);
 });
 
+/** The logo is large on the cover and small once the book opens. The book takes the room that is left. */
 function fit() {
-  frame.style.setProperty("--s", Math.min(1, (innerWidth - 24) / 348, (innerHeight - 200) / 470));
+  const small = phone.matches, open = spread > 0;
+  const widest = small ? (open ? 150 : 200) : (open ? 150 : 250);
+  const logo = Math.min(widest, innerHeight * (open ? 0.17 : 0.27));
+  const top = logo * LOGO_SHAPE + (small ? 62 : 74);
+  const root = document.documentElement.style;
+  root.setProperty("--logo", `${logo}px`);
+  root.setProperty("--top", `${top}px`);
+  const wide = small ? (innerWidth - 24) / 348 : (innerWidth - 150) / 696;
+  root.setProperty("--s", Math.max(0.5, Math.min(small ? 1 : 1.25, wide, (innerHeight - top - 62) / 470)));
 }
 
 /* ---------- start ---------- */
 
 document.getElementById("app").append(
-  h("nav.nav", { "aria-label": "sections" }, ...menu), h("div.side", {}, mute), stage);
+  h("header.top", {}, h("h1", {}, h("img.logo", { src: "img/logo.webp", width: 900, height: 781, alt: c.couple.names, draggable: "false" })),
+    h("nav.nav", { "aria-label": "sections" }, ...menu)), h("div.side", {}, mute), stage);
 paintMute();
-fit();
 build();
 addEventListener("resize", fit);
 armSound();
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 Promise.race([
-  Promise.all([document.fonts.load("500 14px 'Open Runde'"), document.fonts.load("28px 'Homemade Apple'")]),
+  Promise.all([document.fonts.load("500 30px 'Playfair Display'"), document.fonts.load("16px 'EB Garamond'")]),
   wait(1000),
 ]).finally(() => stage.classList.add("ready"));

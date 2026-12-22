@@ -81,12 +81,12 @@ export function slambook({ onWall, onChange }) {
 
   function selfie() {
     const spot = h("div.selfie.empty");
-    const ask = (note, label = "take a cute selfie") => {
+    const ask = (note, label = "Take a cute selfie") => {
       spot.className = "selfie empty";
-      spot.replaceChildren(h("div.ask", {}, note && h("span", {}, note), h("button.link", { type: "button", onclick: open }, label)));
+      spot.replaceChildren(h("div.ask.perf", {}, note && h("span", {}, note), h("button.link", { type: "button", onclick: open }, label)));
     };
     async function open() {
-      spot.replaceChildren(h("div.ask", {}, "opening the camera…"));
+      spot.replaceChildren(h("div.ask.perf", {}, "Opening the camera…"));
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } } });
         const video = h("video", { playsinline: true, muted: true, autoplay: true });
@@ -97,7 +97,7 @@ export function slambook({ onWall, onChange }) {
         spot.replaceChildren(video, h("button.snap", { type: "button", "aria-label": "take the picture", onclick: () => snap(video) }));
       } catch {
         stopCamera();
-        ask("couldn’t reach your camera", "try again");
+        ask("Couldn’t reach your camera", "Try again");
       }
     }
     function snap(video) {
@@ -115,8 +115,8 @@ export function slambook({ onWall, onChange }) {
     function show() {
       spot.className = "selfie";
       spot.replaceChildren(
-        h("div.shot", {}, h("img", { src: state.photo, alt: "your selfie" })),
-        h("button.link.retake", { type: "button", onclick: () => { state.photo = null; open(); } }, "retake"),
+        h("div.shot.perf", {}, h("img", { src: state.photo, alt: "your selfie" })),
+        h("button.link.retake", { type: "button", onclick: () => { state.photo = null; open(); } }, "Retake"),
       );
     }
     state.photo ? show() : ask();
@@ -128,7 +128,7 @@ export function slambook({ onWall, onChange }) {
     const canvas = h("canvas", { width: 152 * ratio, height: 64 * ratio, "aria-label": "sign here" });
     const g = canvas.getContext("2d");
     g.scale(ratio, ratio);
-    g.strokeStyle = "#6e2026";
+    g.strokeStyle = "#74382e";
     g.lineWidth = 1.6;
     g.lineCap = g.lineJoin = "round";
     const hint = h("span.draw", {}, "draw"), label = h("span", {}, "sign here");
@@ -185,27 +185,27 @@ export function slambook({ onWall, onChange }) {
   function blankPages() {
     left.className = "text slam pg-still";
     left.replaceChildren(
-      h("h2", {}, copy.title),
-      h("button.link.wall-link", { type: "button", onclick: onWall }, "see who else is coming →"),
+      h("h2.display", {}, copy.title),
+      h("button.link.wall-link", { type: "button", onclick: onWall }, "See who else is coming"),
       selfie(),
       h("div.who", {},
-        h("label.field", {}, h("span", {}, "name"), written(state, "name", "write here", 80, "name")),
-        h("label.field", {}, h("span", {}, "you are"), written(state, "relation", copy.relationPlaceholder, 80, "you are"))),
+        h("label.field", {}, h("span", {}, "Name"), written(state, "name", "write here", 80, "name")),
+        h("label.field", {}, h("span", {}, "You are"), written(state, "relation", copy.relationPlaceholder, 80, "you are"))),
     );
 
     const problem = h("p.problem", { role: "alert" });
-    const send = h("button.send", { type: "button" }, "sign & send");
+    const send = h("button.send", { type: "button" }, "Sign and send");
     const agree = h("button.option.agree", {
       type: "button", role: "checkbox", "aria-checked": String(state.agreed),
       onclick: () => { state.agreed = agree.classList.toggle("on"); agree.setAttribute("aria-checked", String(state.agreed)); penSound(); },
     }, box(), h("span", {}, copy.agreement));
     send.addEventListener("click", async () => {
-      problem.textContent = !state.photo ? "take a cute selfie on the left first"
-        : !state.name.trim() ? "add your name on the left first"
-        : !state.agreed ? "tick the last box too" : "";
+      problem.textContent = !state.photo ? "Take a selfie on the left page first"
+        : !state.name.trim() ? "Add your name on the left page first"
+        : !state.agreed ? "Tick the last box too" : "";
       if (problem.textContent) return;
       send.disabled = true;
-      send.textContent = "sending…";
+      send.textContent = "Sending…";
       try {
         const { signature, ...answers } = state;
         await submit({ ...answers, name: state.name.trim(), relation: state.relation.trim(), photo: await joined() });
@@ -213,16 +213,16 @@ export function slambook({ onWall, onChange }) {
         render();
         onChange();
       } catch {
-        problem.textContent = "that didn’t go through, try once more?";
+        problem.textContent = "That didn’t go through. Try once more?";
         send.disabled = false;
-        send.textContent = "sign & send";
+        send.textContent = "Sign and send";
       }
     });
     right.className = "text form pg-still";
     right.replaceChildren(
-      h("div.ask-row", {}, h("span", {}, "staying for"), choices(state, "staying", copy.staying)),
-      h("label.ask-row", {}, h("span", {}, "anything you don’t eat?"), written(state, "diet", copy.dietPlaceholder, 300, "anything you don’t eat?")),
-      h("div.ask-row", {}, h("span", {}, "will you be drinking?"), choices(state, "drinking", copy.drinking)),
+      h("div.ask-row", {}, h("span", {}, "Staying for"), choices(state, "staying", copy.staying)),
+      h("label.ask-row", {}, h("span", {}, "Anything you don’t eat?"), written(state, "diet", copy.dietPlaceholder, 300, "anything you don’t eat?")),
+      h("div.ask-row", {}, h("span", {}, "Will you be drinking?"), choices(state, "drinking", copy.drinking)),
       h("div.ask-row", {}, h("span", {}, copy.funQuestion), choices(state, "fun", copy.funAnswers, true)),
       agree,
       h("div.sign", {}, signaturePad(), send),
@@ -231,15 +231,16 @@ export function slambook({ onWall, onChange }) {
   }
 
   function sentPages(entry) {
-    left.replaceChildren();
+    left.className = "text slam pg-still";
+    left.replaceChildren(h("div.selfie", {}, h("div.shot.perf", {}, h("img", { src: entry.photo, alt: "your selfie" }))), h("p", {}, entry.name));
     right.className = "text sent pg-still";
     const again = h("button.link.wall-link", {
       type: "button",
-      onclick: () => { again.textContent = "opening it…"; store.del(KEY); render(); onChange(); },
-    }, "refill the slambook");
+      onclick: () => { again.textContent = "Opening it…"; store.del(KEY); render(); onChange(); },
+    }, "Fill the slambook again");
     right.replaceChildren(
-      h("p.script.lg", {}, `${copy.thanks} ${entry.name.split(/\s+/)[0]}`),
-      h("button.link.wall-link", { type: "button", onclick: onWall }, "see who else is coming →"),
+      h("h2.display", {}, `${copy.thanks} ${entry.name.split(/\s+/)[0]}`),
+      h("button.link.wall-link", { type: "button", onclick: onWall }, "See who else is coming"),
       again,
     );
   }

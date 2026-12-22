@@ -1,56 +1,13 @@
-"""Draws the linen, the four striped fabrics and the music loop from scratch.
+"""Writes the music loop from scratch.
 
-Run: python3 tools/make_assets.py   (needs numpy, Pillow, ffmpeg)
+Run: python3 tools/make_assets.py   (needs numpy, ffmpeg)
 """
 import subprocess, wave
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
 
 OUT = Path(__file__).resolve().parent.parent / "site"
 rng = np.random.default_rng(27)
-
-
-def smooth_wrap(a, n, axis):
-    """Moving average that wraps, so tiles stay seamless."""
-    out = np.zeros_like(a)
-    for i in range(n):
-        out += np.roll(a, i - n // 2, axis)
-    return out / n
-
-
-def unit(a):
-    return (a - a.mean()) / a.std()
-
-
-def weave(h, w, slub=60):
-    """Threads both ways, each with its own thickness and slow drift."""
-    noise = lambda: rng.normal(size=(h, w)).astype(np.float32)
-    warp = unit(smooth_wrap(noise(), slub, 0))
-    weft = unit(smooth_wrap(noise(), slub, 1))
-    broad = unit(smooth_wrap(smooth_wrap(noise(), slub * 2, 0), 5, 1)) + unit(
-        smooth_wrap(smooth_wrap(noise(), slub * 2, 1), 5, 0))
-    return warp, weft, broad, unit(noise())
-
-
-def linen():
-    n = 520
-    warp, weft, broad, grain = weave(n, n, 34)
-    v = 208 + 10 * warp + 10 * weft + 6 * broad + 7 * grain
-    im = Image.fromarray(np.clip(v, 0, 255).astype(np.uint8))
-    im.save(OUT / "img/linen.jpg", quality=84)
-
-
-def stripes(name, a, b, count, share=0.5):
-    w, h = 900, 1600
-    warp, weft, broad, grain = weave(h, w, 40)
-    x = np.arange(w) * count / w % 1
-    edge = np.clip((share / 2 - np.abs(x - 0.5)) * w / count / 2 + 0.5, 0, 1)[None, :, None]
-    base = np.array(a) * edge + np.array(b) * (1 - edge)
-    tex = (2.6 * warp + 1.7 * weft + 0.8 * broad + 3 * grain)[..., None]
-    im = Image.fromarray(np.clip(base + tex, 0, 255).astype(np.uint8))
-    im.filter(ImageFilter.GaussianBlur(0.6)).resize((600, 1067), Image.LANCZOS).save(
-        OUT / f"img/fabric-{name}.jpg", quality=80)
 
 
 def music():
@@ -101,9 +58,4 @@ def music():
                     OUT / "audio/music.mp3"], check=True)
 
 
-linen()
-stripes("butter", (242, 211, 107), (250, 240, 186), 11)
-stripes("green", (58, 84, 60), (80, 116, 88), 16)
-stripes("blue", (172, 201, 236), (243, 246, 246), 12)
-stripes("rose", (209, 143, 145), (229, 175, 175), 13)
 music()
