@@ -9,6 +9,10 @@ RupalixSanskar, a wedding website.
 - Repository: https://github.com/ADwivedi-afk/RupalixSanskar
 - State as of 2026-12-22: the repo holds only `README.md`. No framework, build step, tests or hosting has been chosen yet. Ask before picking one, and record the choice here.
 
+## Pages
+
+- `indore-map.html`: self-contained game-style map (venue: Ashokraj Resort & Farms, Tejaji Nagar, Khandwa Road). Edit the `STOPS` list in the file to change places, text and photos. Photos are embedded in the `PHOTOS` block. No build step needed.
+
 ## Getting started
 
 ```
