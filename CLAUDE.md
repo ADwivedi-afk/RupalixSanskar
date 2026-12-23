@@ -11,7 +11,7 @@ RupalixSanskar, a wedding website.
 
 ## Pages
 
-- `indore-map.html`: self-contained game-style map (venue: Ashokraj Resort & Farms, Tejaji Nagar, Khandwa Road). Edit the `STOPS` list in the file to change places, text and photos. Photos are embedded in the `PHOTOS` block. No build step needed.
+- `indore-map.html`: self-contained game-style map (venue: Ashokraj Resort & Farms, Tejaji Nagar, Khandwa Road). Edit the `STOPS` list in the file to change places (real latitude/longitude in `at:`), text and photos. Directions are true; distances are compressed. Photos are embedded in the `PHOTOS` block. No build step needed.
 
 ## Getting started
 
